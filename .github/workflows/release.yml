@@ -57,7 +57,7 @@ jobs:
       - name: Package & upload
         uses: BigWigsMods/packager@v2
         with:
-          args: -p CURSEFORGE_PROJECT_ID  # TODO: set once the CurseForge project exists
+          args: -p 1868509
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
