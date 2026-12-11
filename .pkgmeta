@@ -1,0 +1,13 @@
+package-as: BankLoadouts
+
+ignore:
+  - .github
+  - .gitignore
+  - .pkgmeta
+  - CLAUDE.md
+  - tests
+  - README.md
+  - "*.psd"
+  - "*.xcf"
+
+manual-changelog: CHANGELOG.md

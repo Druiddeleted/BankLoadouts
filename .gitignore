@@ -1,0 +1,13 @@
+*.zip
+.DS_Store
+Thumbs.db
+RELEASE_NOTES.md
+
+# Planning, rationale and AI working files stay on the developer's machine
+# (../.private/BankLoadouts/).
+/CLAUDE.md
+/CLAUDE.local.md
+/AGENTS.md
+/.claude/
+/.private/
+/docs/
