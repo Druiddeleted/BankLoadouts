@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
-First version, in development for WoW Forever. Not yet published.
+First release, for WoW Forever.
 
 - A panel beside the bank with a row for each equipment set and each item group you make.
 - Take and Put away on every row, moving only that row; numbers show exactly what will move.
