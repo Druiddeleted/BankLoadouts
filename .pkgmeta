@@ -6,6 +6,7 @@ ignore:
   - .pkgmeta
   - CLAUDE.md
   - tests
+  - curseforge
   - README.md
   - "*.psd"
   - "*.xcf"
