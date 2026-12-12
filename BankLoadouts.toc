@@ -2,7 +2,7 @@
 ## Title: Bank Loadouts
 ## Notes: Take and put away your equipment sets and item groups at the bank, one click per row.
 ## Author: Druiddeleted
-## Version: 0.2.1
+## Version: 0.3.0
 ## SavedVariables: BankLoadoutsDB
 ## OptionalDeps: EllesmereUIBags
 

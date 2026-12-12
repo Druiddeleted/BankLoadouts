@@ -85,6 +85,37 @@ local cancel = CreateFrame("Button", nil, E, "UIPanelButtonTemplate")
 cancel:SetSize(70, 26)
 cancel:SetText("Cancel")
 cancel:SetScript("OnClick", function() E:Hide() end)
+-- Order: "2nd of 3 groups", then Move up / Move down. A move happens right away, not on Save.
+local orderText = E:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+local function Link(label)
+  local b = CreateFrame("Button", nil, E)
+  b:SetSize(80, 16)
+  b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  b.text:SetPoint("LEFT")
+  b.text:SetText(label)
+  b:SetScript("OnEnter", function() if b:IsEnabled() then b.text:SetTextColor(1, 1, 1) end end)
+  b:SetScript("OnLeave", function() b:Refresh() end)
+  function b:Refresh() if self:IsEnabled() then self.text:SetTextColor(1, 0.82, 0) else self.text:SetTextColor(0.35, 0.31, 0.27) end end
+  return b
+end
+local up, down = Link("Move up"), Link("Move down")
+local function Ordinal(n)
+  local last2, last = n % 100, n % 10
+  local suffix = (last2 >= 11 and last2 <= 13) and "th" or ({ "st", "nd", "rd" })[last] or "th"
+  return n .. suffix
+end
+local function Move(by)
+  local groups = ns.Char().groups
+  local to = editing and editing + by
+  if not to or to < 1 or to > #groups then return end
+  groups[editing], groups[to] = groups[to], groups[editing]
+  editing = to
+  ns.DrawEditor()
+  ns.Refresh()
+end
+up:SetScript("OnClick", function() Move(-1) end)
+down:SetScript("OnClick", function() Move(1) end)
+
 -- Delete is plain red text on its own line, away from Save and Cancel. It still asks first.
 local delete = CreateFrame("Button", nil, E)
 delete:SetSize(130, 18)
@@ -130,9 +161,22 @@ function ns.DrawEditor()
   if problem:GetText() and problem:GetText() ~= "" then y = y - problem:GetStringHeight() - 6 end
   save:ClearAllPoints(); save:SetPoint("TOPLEFT", 14, y)
   cancel:ClearAllPoints(); cancel:SetPoint("LEFT", save, "RIGHT", 6, 0)
-  delete:ClearAllPoints(); delete:SetPoint("TOPLEFT", 14, y - 40)
+  local n = #ns.Char().groups
+  local showOrder = editing ~= nil and n > 1
+  orderText:SetShown(showOrder); up:SetShown(showOrder); down:SetShown(showOrder)
+  local below = y - 40
+  if showOrder then
+    orderText:SetText(("%s of %d groups"):format(Ordinal(editing), n))
+    orderText:ClearAllPoints(); orderText:SetPoint("TOPLEFT", 14, below)
+    up:ClearAllPoints(); up:SetPoint("LEFT", orderText, "RIGHT", 12, 0)
+    down:ClearAllPoints(); down:SetPoint("LEFT", up.text, "RIGHT", 12, 0)
+    up:SetEnabled(editing > 1); down:SetEnabled(editing < n)
+    up:Refresh(); down:Refresh()
+    below = below - 24
+  end
+  delete:ClearAllPoints(); delete:SetPoint("TOPLEFT", 14, below)
   delete:SetShown(editing ~= nil)
-  E:SetHeight(-y + (editing and 68 or 40))
+  E:SetHeight(-below + (editing and 28 or 0))
 end
 
 save:SetScript("OnClick", function()
@@ -186,7 +230,7 @@ function ns.OpenEditor(index)
   problem:SetText("")
   E:ClearAllPoints()
   E:SetPoint("TOPLEFT", BankLoadoutsFrame, "TOPRIGHT", 4, 0)
-  E:SetFrameStrata(BankLoadoutsFrame:GetFrameStrata())
+  E:SetFrameStrata(ns.Strata(BankLoadoutsFrame:GetFrameStrata()))
   E:SetFrameLevel(BankLoadoutsFrame:GetFrameLevel() + 5)
   E:Show()
   ns.DrawEditor()

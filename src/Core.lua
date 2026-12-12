@@ -16,7 +16,10 @@ end
 
 -- Containers --------------------------------------------------------------
 
+-- Bags 0-4, plus the reagent bag (5 on Forever), so its items count and can be put away.
+local REAGENT = Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag
 local BAGS = { 0, 1, 2, 3, 4 }
+if REAGENT and REAGENT > 4 then BAGS[#BAGS + 1] = REAGENT end
 local BANK = {}
 do
   local seen = {}
@@ -33,6 +36,7 @@ local function Slots(bag) return C_Container.GetContainerNumSlots(bag) or 0 end
 
 -- Only plain bags take any item; a herb bag or quiver can't hold a helm.
 local function PlainBag(bag)
+  if bag == REAGENT then return false end
   local _, family = C_Container.GetContainerNumFreeSlots(bag)
   return (family or 0) == 0
 end
@@ -118,38 +122,7 @@ local function FindItem(bags, id)
   end
 end
 
-local function FindEmpty(bags)
-  for _, bag in ipairs(bags) do
-    if PlainBag(bag) then
-      for slot = 1, Slots(bag) do
-        if not C_Container.GetContainerItemID(bag, slot) then return bag, slot end
-      end
-    end
-  end
-end
-
--- How high an item stacks. Forever has no global GetItemInfo; C_Item has these.
-local function MaxStack(id)
-  local n = C_Item and C_Item.GetItemMaxStackSizeByID and C_Item.GetItemMaxStackSizeByID(id)
-  if not n and C_Item and C_Item.GetItemInfo then n = select(8, C_Item.GetItemInfo(id)) end
-  if not n and GetItemInfo then n = select(8, GetItemInfo(id)) end
-  return tonumber(n) or 1
-end
-
--- A stack of the same item that this whole stack fits on, so it tops that up
--- instead of taking a new slot. Only whole fits: a part-fit would leave the rest on the cursor.
-local function FindTopUp(bags, id, count)
-  local max = MaxStack(id)
-  if max <= 1 then return end
-  for _, bag in ipairs(bags) do
-    for slot = 1, Slots(bag) do
-      local info = C_Container.GetContainerItemInfo(bag, slot)
-      if info and info.itemID == id and (info.stackCount or 1) + count <= max then return bag, slot end
-    end
-  end
-end
-
--- Empty slots in plain bags (the only ones Pack fills).
+-- Empty slots in plain bags, for the panel's "Bags: N free".
 function ns.FreeSlots(bags)
   local n = 0
   for _, bag in ipairs(bags) do
@@ -186,13 +159,23 @@ end
 
 -- The queue. Each button adds a job; jobs run one at a time, one move per tick.
 -- A job: { key = rowKey or "*", action = "take" | "away", name = "Fury", before = ticks to restore on Undo }
-local queue, job, ticker, moved, waited = {}, nil, nil, 0, 0
+local queue, job, ticker, moved, waited, tried = {}, nil, nil, 0, 0, nil
+
+-- Asked of the game itself, not just our own bank-open flag.
+local function BankIsOpen()
+  if not ns.bankOpen then return false end
+  local pim, kind = C_PlayerInteractionManager, Enum and Enum.PlayerInteractionType
+  if pim and pim.IsInteractingWithNpcOfType and kind and kind.Banker
+    and pim.IsInteractingWithNpcOfType(kind.Banker) then return true end
+  local function shown(f) return f and f.IsShown and f:IsShown() end
+  return shown(BankFrame) or shown(EUI_BankFrame) or false
+end
 ns.last = nil
 
 local function Stop(message, ok)
   if ticker then ticker:Cancel(); ticker = nil end
   if GetCursorInfo() then ClearCursor() end
-  queue, job = {}, nil
+  queue, job, tried = {}, nil, nil
   ns.packing = false
   ns.OnPackDone(message, ok)
 end
@@ -207,7 +190,7 @@ local function Done()
   if job.kept then message = message .. " " .. job.kept end
   if not job.undo then ns.last = job else ns.last = nil end
   job = table.remove(queue, 1)
-  moved, waited = 0, 0
+  moved, waited, tried = 0, 0, nil
   if not job then return Stop(message, true) end
   ns.OnPackDone(message, true)
   ns.packing = true
@@ -227,22 +210,24 @@ local function Step()
   local list = ns.RowMoves(ns.Rows(), ns.Char().ticked, ns.Have(true), job.key, job.action)
   local id = list[1]
   if not id then return Done() end
-  local from, to = BAGS, BANK
-  if job.action == "take" then from, to = BANK, BAGS end
+  local from = job.action == "take" and BANK or BAGS
   local sb, ss = FindItem(from, id)
   if not sb then return Stop("Couldn't find an item to move. Press the button again.") end
+  -- The same stack, untouched, still here after we moved it: the game had nowhere to put it.
   local info = C_Container.GetContainerItemInfo(sb, ss)
-  local db, ds = FindTopUp(to, id, info and info.stackCount or 1)
-  if not db then db, ds = FindEmpty(to) end
-  if not db then
+  local try = ("%d:%d:%d:%d"):format(sb, ss, id, info and info.stackCount or 1)
+  if try == tried then
     local left = ns.StacksOf(from, list)
-    if to == BANK then return Stop(("The bank is full: %d didn't fit. Make room, then press again."):format(left)) end
+    if from == BAGS then return Stop(("The bank is full: %d didn't fit. Make room, then press again."):format(left)) end
     return Stop(("Your bags are full: %d still in the bank. Make room, then press again."):format(left))
   end
+  tried = try
+  -- Right-click with the bank open: the game moves it and picks the spot (stacks,
+  -- quiver, ammo pouch, reagent bag). Without the bank open it would use or equip it.
+  if not BankIsOpen() then return Stop("The bank closed. Open it and press the button again to finish.") end
   moved = moved + 1
   if moved > 400 then return Stop("Stopped after 400 moves. Press the button again to carry on.") end
-  C_Container.PickupContainerItem(sb, ss)
-  C_Container.PickupContainerItem(db, ds)
+  C_Container.UseContainerItem(sb, ss)
   ns.OnPackStep(job, moved)
 end
 
