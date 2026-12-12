@@ -4,6 +4,7 @@ local _, ns = ...
 -- Saved data, per character: { ticked = { [rowKey] = true }, groups = { { name, items = { itemID, ... } } } }
 function ns.Char()
   BankLoadoutsDB = BankLoadoutsDB or {}
+  BankLoadoutsDB.log = nil -- left over from the 0.2.0 stacking debug
   BankLoadoutsDB.chars = BankLoadoutsDB.chars or {}
   local key = UnitName("player") .. "-" .. GetRealmName()
   local c = BankLoadoutsDB.chars[key] or {}
@@ -127,6 +128,27 @@ local function FindEmpty(bags)
   end
 end
 
+-- How high an item stacks. Forever has no global GetItemInfo; C_Item has these.
+local function MaxStack(id)
+  local n = C_Item and C_Item.GetItemMaxStackSizeByID and C_Item.GetItemMaxStackSizeByID(id)
+  if not n and C_Item and C_Item.GetItemInfo then n = select(8, C_Item.GetItemInfo(id)) end
+  if not n and GetItemInfo then n = select(8, GetItemInfo(id)) end
+  return tonumber(n) or 1
+end
+
+-- A stack of the same item that this whole stack fits on, so it tops that up
+-- instead of taking a new slot. Only whole fits: a part-fit would leave the rest on the cursor.
+local function FindTopUp(bags, id, count)
+  local max = MaxStack(id)
+  if max <= 1 then return end
+  for _, bag in ipairs(bags) do
+    for slot = 1, Slots(bag) do
+      local info = C_Container.GetContainerItemInfo(bag, slot)
+      if info and info.itemID == id and (info.stackCount or 1) + count <= max then return bag, slot end
+    end
+  end
+end
+
 -- Empty slots in plain bags (the only ones Pack fills).
 function ns.FreeSlots(bags)
   local n = 0
@@ -208,8 +230,10 @@ local function Step()
   local from, to = BAGS, BANK
   if job.action == "take" then from, to = BANK, BAGS end
   local sb, ss = FindItem(from, id)
-  local db, ds = FindEmpty(to)
   if not sb then return Stop("Couldn't find an item to move. Press the button again.") end
+  local info = C_Container.GetContainerItemInfo(sb, ss)
+  local db, ds = FindTopUp(to, id, info and info.stackCount or 1)
+  if not db then db, ds = FindEmpty(to) end
   if not db then
     local left = ns.StacksOf(from, list)
     if to == BANK then return Stop(("The bank is full: %d didn't fit. Make room, then press again."):format(left)) end

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Put away and Take now add to a stack of the same item that's already there, instead of using a new slot.
+
 ## 0.2.0
 
 First release, for WoW Forever.
