@@ -1,7 +1,19 @@
 -- Reading the rows, your bags, bank and gear, and moving items one at a time.
 local _, ns = ...
 
--- Saved data, per character: { ticked = { [rowKey] = true }, groups = { { name, items = { itemID, ... } } } }
+ns.Style.Setup({
+  name = "Bank Loadouts", prefix = "BankLoadouts",
+  settings = function()
+    if not BankLoadoutsDB then return nil end
+    BankLoadoutsDB.settings = BankLoadoutsDB.settings or {}
+    return BankLoadoutsDB.settings
+  end,
+  samples = { { "good", "with you" }, { "warn", "missing" } },
+  colours = "Changes \"With you\", missing items, a nearly full bank and the messages at the bottom.",
+  changed = function() ns.Refresh() end,
+})
+
+-- Saved data: settings = { palette, size } for the account; per character: { ticked = { [rowKey] = true }, groups = { { name, items = { itemID, ... } } } }
 function ns.Char()
   BankLoadoutsDB = BankLoadoutsDB or {}
   BankLoadoutsDB.log = nil -- left over from the 0.2.0 stacking debug

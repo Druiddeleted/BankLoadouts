@@ -1,22 +1,10 @@
 -- The panel beside the bank, the hover highlight, and the "Make a group" box.
 local _, ns = ...
 
-local W = 340
-local ACCENT = { 0.86, 0.65, 0.50 }
-
-local function Backdrop(f, edge)
-  f:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
-  f:SetBackdropColor(0.05, 0.04, 0.03, 0.96)
-  local c = edge or { 0.23, 0.18, 0.14 }
-  f:SetBackdropBorderColor(c[1], c[2], c[3], 1)
-end
-
-local function Text(parent, template, r, g, b)
-  local fs = parent:CreateFontString(nil, "OVERLAY", template or "GameFontHighlight")
-  fs:SetJustifyH("LEFT")
-  if r then fs:SetTextColor(r, g, b) end
-  return fs
-end
+local S = ns.Style
+local Text, PAD = S.Text, S.PAD
+local W = 400
+local INNER = W - 2 * PAD
 
 -- Panel ---------------------------------------------------------------------
 
@@ -24,129 +12,80 @@ local P = CreateFrame("Frame", "BankLoadoutsFrame", UIParent, "BackdropTemplate"
 P:SetWidth(W)
 P:Hide()
 P:EnableMouse(true)
-Backdrop(P, ACCENT)
+S.Backdrop(P)
+P:SetClampedToScreen(true)
+S.Sized(P)
+S.Header(P, "Bank Loadouts")
 
-local title = Text(P, "GameFontNormalLarge", ACCENT[1], ACCENT[2], ACCENT[3])
-title:SetPoint("TOPLEFT", 14, -12)
-title:SetText("Bank Loadouts")
+local function ClosePanel()
+  if ns.pinned then ns.Pin(nil) end
+  ns.Highlight(nil)
+  P:Hide()
+  if ns.CloseEditor then ns.CloseEditor() end
+end
+local closeBtn = S.Close(P, ClosePanel)
+S.Tip(closeBtn, { "Close", "It opens again with your bank. Type /bl to bring it back now." })
+S.Gear(P, closeBtn, function() S.OpenOptions() end)
 
 local space = Text(P, "GameFontDisableSmall")
-space:SetPoint("TOPLEFT", 14, -34)
+space:SetPoint("TOPLEFT", PAD, -48)
 
-local setsHeader = Text(P, "GameFontDisableSmall")
-setsHeader:SetText("EQUIPMENT SETS")
-local groupsHeader = Text(P, "GameFontDisableSmall")
-groupsHeader:SetText("MY GROUPS")
-local otherHeader = Text(P, "GameFontDisableSmall")
-otherHeader:SetText("NOT IN ANY ROW")
+local setsHeader = S.Heading(P, "Equipment sets")
+local groupsHeader = S.Heading(P, "My groups")
+local otherHeader = S.Heading(P, "Not in any row")
 local noSets = Text(P, "GameFontDisableSmall")
 noSets:SetText("No sets yet. Make them on the character screen.")
 
-local makeGroup = CreateFrame("Button", nil, P)
-makeGroup:SetSize(200, 18)
-local makeGroupText = Text(makeGroup, "GameFontNormal")
-makeGroupText:SetPoint("LEFT")
-makeGroupText:SetText("+ Make a group")
-makeGroup:SetScript("OnClick", function() ns.OpenEditor(nil) end)
-makeGroup:SetScript("OnEnter", function() makeGroupText:SetTextColor(1, 1, 1) end)
-makeGroup:SetScript("OnLeave", function() makeGroupText:SetTextColor(1, 0.82, 0) end)
+local makeGroup = S.Link(P, "+ Make a group", function() ns.OpenEditor(nil) end)
+local showOther = S.Link(P, "", function() ns.Char().hideOther = nil; ns.Refresh() end, true)
 
-local showOther = CreateFrame("Button", nil, P)
-showOther:SetSize(220, 16)
-local showOtherText = Text(showOther, "GameFontDisableSmall")
-showOtherText:SetPoint("LEFT")
-showOther:SetScript("OnClick", function() ns.Char().hideOther = nil; ns.Refresh() end)
-showOther:SetScript("OnEnter", function() showOtherText:SetTextColor(1, 0.82, 0) end)
-showOther:SetScript("OnLeave", function() showOtherText:SetTextColor(0.5, 0.5, 0.5) end)
-
--- A quiet flat button: dark box, thin border, greys out when there's nothing to do.
-local function Flat(parent, w, h, edge)
-  local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-  b:SetSize(w, h)
-  Backdrop(b, edge)
-  local fs = b:CreateFontString(nil, "OVERLAY")
-  fs:SetPoint("CENTER")
-  b:SetFontString(fs)
-  b:SetNormalFontObject("GameFontHighlightSmall")
-  b:SetHighlightFontObject("GameFontNormalSmall")
-  b:SetDisabledFontObject("GameFontDisableSmall")
-  b.edge = edge or { 0.23, 0.18, 0.14 }
-  hooksecurefunc(b, "SetEnabled", function(self, on)
-    local c = on and self.edge or { 0.16, 0.13, 0.10 }
-    self:SetBackdropBorderColor(c[1], c[2], c[3], 1)
-  end)
-  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  return b
-end
-
-local function Tip(owner, lines)
-  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-  for i, l in ipairs(lines) do
-    if i == 1 then GameTooltip:AddLine(l) else GameTooltip:AddLine(l, 1, 1, 1, true) end
-  end
-  GameTooltip:Show()
-end
-
-local divider = P:CreateTexture(nil, "ARTWORK")
-divider:SetColorTexture(0.23, 0.18, 0.14, 1)
-divider:SetSize(W - 28, 1)
+local divider = S.Solid(P, "ARTWORK", S.LINE)
+divider:SetSize(INNER, 1)
 
 local status = Text(P, "GameFontHighlightSmall")
-status:SetWidth(W - 28 - 50)
+status:SetWidth(INNER - 74)
 status:SetWordWrap(true)
 
-local undoBtn = Flat(P, 44, 18)
-undoBtn:SetText("Undo")
-undoBtn:SetScript("OnClick", function() ns.Undo(); ns.Refresh() end)
-undoBtn:SetScript("OnEnter", function(b) Tip(b, { "Undo", "Moves back exactly what the last button moved." }) end)
+local undoBtn = S.RedButton(P, "Undo", 54, function() ns.Undo(); ns.Refresh() end, true)
+S.Tip(undoBtn, { "Undo", "Moves back exactly what the last button moved." })
 
-local awayBtn = Flat(P, W - 28, 24)
-awayBtn:SetScript("OnClick", function() ns.Queue("*", "away"); ns.Refresh() end)
-awayBtn:SetScript("OnEnter", function(b)
-  Tip(b, { "Put it all away", "Puts every row's things in the bank. Worn gear and things in no row stay put." })
-end)
+local awayBtn = S.RedButton(P, "Put it all away", INNER, function() ns.Queue("*", "away"); ns.Refresh() end)
+S.Tip(awayBtn, { "Put it all away", "Puts every row's things in the bank. Worn gear and things in no row stay put." })
+
+-- Drag the corner to change the size (also in the settings).
+S.Grip(P)
 
 -- One row per set or group: name and where it is, then Take and Put away.
 local rowPool = {}
 local hovering, pinnedItems = false, nil
 local function Row(i)
   if rowPool[i] then return rowPool[i] end
-  local r = CreateFrame("Button", nil, P, "BackdropTemplate")
-  r:SetSize(W - 28, 40)
-  Backdrop(r)
+  local r = S.Row(P)
+  r:SetSize(W - 4, 40)
   r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  r.stripe = r:CreateTexture(nil, "OVERLAY")
-  r.stripe:SetColorTexture(0.94, 0.75, 0.38, 1)
-  r.stripe:SetPoint("TOPLEFT", 1, -1)
-  r.stripe:SetPoint("BOTTOMLEFT", 1, 1)
-  r.stripe:SetWidth(3)
   r.name = Text(r, "GameFontHighlight")
-  r.name:SetPoint("TOPLEFT", 8, -6)
+  r.name:SetPoint("TOPLEFT", PAD - 2, -6)
   r.name:SetWordWrap(false)
   r.chip = Text(r, "GameFontNormalSmall")
   r.chip:SetPoint("LEFT", r.name, "RIGHT", 6, 0)
   r.counts = Text(r, "GameFontDisableSmall")
-  r.counts:SetPoint("BOTTOMLEFT", 8, 6)
+  r.counts:SetPoint("BOTTOMLEFT", PAD - 2, 6)
   r.counts:SetWordWrap(false)
-  r.away = Flat(r, 76, 24)
-  r.away:SetPoint("RIGHT", -6, 0)
-  r.take = Flat(r, 58, 24, ACCENT)
+  r.away = S.RedButton(r, "Put away", 92, nil, true)
+  r.away:SetPoint("RIGHT", -PAD + 2, 0)
+  r.take = S.RedButton(r, "Take", 66, nil, true)
   r.take:SetPoint("RIGHT", r.away, "LEFT", -4, 0)
   r.counts:SetPoint("RIGHT", r.take, "LEFT", -6, 0)
   r.never = Text(r, "GameFontDisableSmall")
   r.never:SetText("Never moved")
-  r.never:SetPoint("RIGHT", -44, 0)
-  r.hide = CreateFrame("Button", nil, r)
-  r.hide:SetSize(32, 18)
-  r.hide:SetPoint("RIGHT", -6, 0)
-  local hideText = Text(r.hide, "GameFontNormalSmall")
-  hideText:SetPoint("RIGHT")
-  hideText:SetText("Hide")
-  r.hide:SetScript("OnClick", function()
+  r.never:SetPoint("RIGHT", -52, 0)
+  r.hide = S.Link(r, "Hide", function()
     if ns.pinned == "other" then ns.Pin(nil) end
     ns.Char().hideOther = true
     ns.Refresh()
-  end)
+  end, true)
+  r.hide:SetSize(26, 18)
+  r.hide:SetPoint("RIGHT", -PAD + 2, 0)
 
   r:SetScript("OnClick", function(_, button)
     if button == "RightButton" then
@@ -159,7 +98,6 @@ local function Row(i)
   r.away:SetScript("OnClick", function() ns.Queue(r.row.key, "away", r.row.name, r.keptNote); ns.Refresh() end)
 
   local function Enter()
-    r:SetBackdropBorderColor(ACCENT[1], ACCENT[2], ACCENT[3], 1)
     hovering = true
     ns.Highlight(r.row.items)
     local lines = { r.row.name }
@@ -170,24 +108,23 @@ local function Row(i)
     else
       lines[2] = "Its things are lit up in your bags and bank."
     end
+    lines.hint = {}
     if not r.nothing then
-      lines[#lines + 1] = ns.pinned == r.row.key and "|cffb3b3b3Click to stop keeping them lit.|r"
-        or "|cffb3b3b3Click to keep them lit.|r"
+      lines.hint[1] = ns.pinned == r.row.key and "Click to stop keeping them lit." or "Click to keep them lit."
     end
-    if r.row.kind == "group" then lines[#lines + 1] = "|cffb3b3b3Right-click to change, move or delete this group.|r" end
-    Tip(r, lines)
+    if r.row.kind == "group" then lines.hint[#lines.hint + 1] = "Right-click to change, move or delete this group." end
+    S.ShowTip(r, lines)
   end
   local function Leave()
-    r:SetBackdropBorderColor(0.23, 0.18, 0.14, 1)
     hovering = false
     ns.Highlight(pinnedItems)
     GameTooltip:Hide()
   end
   r:SetScript("OnEnter", Enter)
   r:SetScript("OnLeave", Leave)
-  r.take:SetScript("OnEnter", function(b) ns.Highlight(r.row.items); Tip(b, r.takeTip) end)
+  r.take:SetScript("OnEnter", function(b) ns.Highlight(r.row.items); S.ShowTip(b, r.takeTip) end)
   r.take:SetScript("OnLeave", Leave)
-  r.away:SetScript("OnEnter", function(b) ns.Highlight(r.row.items); Tip(b, r.awayTip) end)
+  r.away:SetScript("OnEnter", function(b) ns.Highlight(r.row.items); S.ShowTip(b, r.awayTip) end)
   r.away:SetScript("OnLeave", Leave)
   rowPool[i] = r
   return r
@@ -255,14 +192,15 @@ function ns.Refresh()
   local have = ns.Have(true)
   local busy = ns.packing
   local bankFree, bagsFree = ns.FreeSlots(ns.BANK), ns.FreeSlots(ns.BAGS)
-  local color = bankFree < 10 and "|cffffb070" or "|cffd8cfc4"
-  space:SetText(("Bank: %s%d free|r   ·   Bags: %d free"):format(color, bankFree, bagsFree))
+  local bankText = bankFree .. " free"
+  space:SetText("Bank: " .. (bankFree < 10 and S.Marked("warn", bankText) or S.Paint(S.BODY, bankText))
+    .. "   ·   Bags: " .. S.Paint(S.BODY, bagsFree .. " free"))
 
-  local y = -54
+  local y = -70
   local i = 0
   local function Place(region, height, x)
     region:ClearAllPoints()
-    region:SetPoint("TOPLEFT", x or 14, y)
+    region:SetPoint("TOPLEFT", x or PAD, y)
     y = y - height
   end
 
@@ -277,7 +215,7 @@ function ns.Refresh()
       otherHeader:SetShown(not hideOther)
       showOther:SetShown(hideOther and true or false)
       if hideOther then
-        showOtherText:SetText(("Show everything else (%d)"):format(other.count))
+        showOther:SetLabel(("+ Show everything else (%d)"):format(other.count))
         Place(showOther, 20)
         break
       end
@@ -291,30 +229,30 @@ function ns.Refresh()
         local r = Row(i)
         r.row = row
         if row.key == ns.pinned then found = row end
-        r.stripe:SetShown(row.key == ns.pinned)
+        r:SetPicked(row.key == ns.pinned)
         local isOther = row.kind == "other"
         r.never:SetShown(isOther)
         r.hide:SetShown(isOther)
         r.take:SetShown(not isOther)
         r.away:SetShown(not isOther)
-        r.name:SetText(row.name)
+        r.name:SetText((row.key == ns.pinned and S.PICKED or "") .. row.name)
         local bags, bank, worn = Where(row, have)
         local kept, keptBy = Kept(row, rows, have)
         r.nothing = bags + bank + worn == 0
         local q = ns.Queued(row.key)
-        if q == "moving" then r.chip:SetText("|cffdca77fMoving...|r")
-        elseif q == "waiting" then r.chip:SetText("|cffdca77fWaiting|r")
-        elseif r.nothing then r.chip:SetText("|cff7d7064Nothing found|r")
-        elseif bank == 0 then r.chip:SetText("|cff8fd19bWith you|r")
-        elseif bags + worn == 0 then r.chip:SetText("|cffc9bba9In the bank|r")
-        else r.chip:SetText("|cffe6c08fSome of each|r") end
+        if q == "moving" then r.chip:SetText(S.Paint(S.GOLD, "Moving..."))
+        elseif q == "waiting" then r.chip:SetText(S.Paint(S.GOLD, "Waiting"))
+        elseif r.nothing then r.chip:SetText(S.Paint(S.QUIET, "Nothing found"))
+        elseif bank == 0 then r.chip:SetText(S.Marked("good", "With you"))
+        elseif bags + worn == 0 then r.chip:SetText(S.Paint(S.BODY, "In the bank"))
+        else r.chip:SetText(S.Paint(S.BODY, "Some of each")) end
         if isOther then r.chip:SetText("") end
         r.name:SetWidth(0)
         local full = r.name.GetUnboundedStringWidth and r.name:GetUnboundedStringWidth() or r.name:GetStringWidth()
         -- Room for the name: the row, less its left edge, the chip, and what sits on the right.
-        local right = isOther and (r.never:GetStringWidth() + 44 + 10) or (58 + 4 + 76 + 6 + 10)
+        local right = isOther and (r.never:GetStringWidth() + 52 + 10) or (66 + 4 + 92 + PAD - 2 + 10)
         local chipW = isOther and 0 or (r.chip:GetStringWidth() + 6)
-        r.name:SetWidth(math.min(full + 2, W - 28 - 8 - right - chipW))
+        r.name:SetWidth(math.min(full + 2, W - 4 - (PAD - 2) - right - chipW))
 
         local parts = {}
         if bags > 0 then parts[#parts + 1] = bags .. " in bags" end
@@ -323,7 +261,7 @@ function ns.Refresh()
         if kept > 0 then parts[#parts + 1] = kept .. " used by " .. keptBy end
         if row.kind == "set" then
           local missing = ns.Missing(row, have)
-          if missing > 0 and not r.nothing then parts[#parts + 1] = "|cffff8a7a" .. missing .. " missing|r" end
+          if missing > 0 and not r.nothing then parts[#parts + 1] = S.Marked("warn", missing .. " missing") end
         end
         r.counts:SetText(r.nothing and (isOther and "Everything has a row" or "Not in your bags or bank") or table.concat(parts, " · "))
 
@@ -348,7 +286,7 @@ function ns.Refresh()
           end
           r.keptNote = kept > 0 and (kept .. " stayed: " .. keptBy .. " uses " .. (kept > 1 and "them." or "it.")) or nil
         end
-        Place(r, 44)
+        Place(r, 40, 2)
         r:Show()
       end
     end
@@ -362,28 +300,26 @@ function ns.Refresh()
   if ns.pinned and not found then ns.pinned = nil end
   pinnedItems = found and found.items or nil
 
-  Place(divider, 8)
-
-  if busy then
-    status:SetText("|cffdca77f" .. (stepMsg or "Moving...") .. "|r")
-  elseif lastMessage then
-    status:SetText(lastOk and ("|cff8fd19b" .. lastMessage .. "|r") or ("|cffffb070" .. lastMessage .. "|r"))
-  elseif found then
-    status:SetText(("|cfff0c060Lit: %s's things. Click it again to stop.|r"):format(found.name))
-  else
-    status:SetText("|cffb3a594Each button only moves its own row.|r")
-  end
-  local top = y
-  Place(status, math.max(status:GetStringHeight(), 18) + 8)
-  undoBtn:ClearAllPoints()
-  undoBtn:SetPoint("TOPRIGHT", P, "TOPRIGHT", -14, top + 1)
-  undoBtn:SetShown(ns.last ~= nil and not busy and lastOk)
-
   local all = ns.StacksOf(ns.BAGS, (ns.RowMoves(rows, ns.Char().ticked, have, "*", "away")))
   awayBtn:SetText(all > 0 and ("Put it all away (" .. all .. ")") or "Put it all away")
   awayBtn:SetEnabled(all > 0 and not busy)
-  Place(awayBtn, 30)
-  P:SetHeight(-y + 6)
+  Place(awayBtn, 32)
+  Place(divider, 8)
+
+  if busy then
+    status:SetText(S.Paint(S.GOLD, stepMsg or "Moving..."))
+  elseif lastMessage then
+    status:SetText(S.Marked(lastOk and "good" or "warn", lastMessage))
+  elseif found then
+    status:SetText(S.Paint(S.GOLD, ("Lit: %s's things. Click it again to stop."):format(found.name)))
+  else
+    status:SetText(S.Paint(S.QUIET, "Each button only moves its own row."))
+  end
+  undoBtn:ClearAllPoints()
+  undoBtn:SetPoint("TOPRIGHT", P, "TOPRIGHT", -PAD, y + 2)
+  undoBtn:SetShown(ns.last ~= nil and not busy and lastOk)
+  Place(status, math.max(status:GetStringHeight(), 18) + 8)
+  P:SetHeight(-y + 10) -- room for the size corner under the last line
   if not hovering then ns.Highlight(pinnedItems) end -- last, so a bag addon's frame can't stop the layout
 end
 
@@ -391,7 +327,7 @@ function ns.OnPackStep(job, n)
   local what = job.undo and "Undoing" or job.key == "*" and "Putting it all away"
     or (job.action == "take" and "Taking " or "Putting away ") .. job.name
   stepMsg = ("%s... %d moved"):format(what, n)
-  status:SetText("|cffdca77f" .. stepMsg .. "|r")
+  status:SetText(S.Paint(S.GOLD, stepMsg))
 end
 
 function ns.OnPackDone(message, ok)
@@ -450,6 +386,7 @@ local ORDER = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLS
 function ns.Strata(s) return (ORDER[s] or 0) > ORDER.HIGH and s or "HIGH" end
 
 local function Anchor()
+  S.ApplyScale()
   local bank = (EUI_BankFrame and EUI_BankFrame:IsShown() and EUI_BankFrame)
     or (BankFrame and BankFrame:IsShown() and BankFrame)
   P:ClearAllPoints()
@@ -477,10 +414,7 @@ end
 
 local function BankClosed()
   ns.bankOpen = false
-  if ns.pinned then ns.Pin(nil) end
-  ns.Highlight(nil)
-  P:Hide()
-  if ns.CloseEditor then ns.CloseEditor() end
+  ClosePanel()
 end
 
 local pending = false
@@ -509,11 +443,13 @@ end)
 
 SLASH_BANKLOADOUTS1 = "/bankloadouts"
 SLASH_BANKLOADOUTS2 = "/bl"
-SlashCmdList.BANKLOADOUTS = function()
-  if not ns.bankOpen then
-    print("|cffdca77fBank Loadouts:|r open your bank to use it.")
+SlashCmdList.BANKLOADOUTS = function(arg)
+  if strtrim(arg or ""):lower() == "settings" then
+    S.OpenOptions()
+  elseif not ns.bankOpen then
+    S.Say("open your bank to use it. /bl settings opens the settings.")
   elseif P:IsShown() then
-    P:Hide()
+    ClosePanel()
   else
     Anchor(); P:Show(); ns.Refresh()
   end

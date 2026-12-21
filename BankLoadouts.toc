@@ -2,11 +2,13 @@
 ## Title: Bank Loadouts
 ## Notes: Take and put away your equipment sets and item groups at the bank, one click per row.
 ## Author: Druiddeleted
-## Version: 0.3.0
+## Version: 0.4.0
 ## SavedVariables: BankLoadoutsDB
 ## OptionalDeps: EllesmereUIBags
 
+src\Style.lua
 src\Rule.lua
 src\Core.lua
 src\UI.lua
 src\Editor.lua
+src\Options.lua

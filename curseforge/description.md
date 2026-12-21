@@ -11,7 +11,7 @@ Open the bank and the panel appears beside it, with one row for each of your **E
 - Each row says where its things are: **With you**, **In the bank**, **Some of each** or **Nothing found**.
 - **Take** brings that row's things from the bank to your bags.
 - **Put away** puts them in the bank.
-- The number on each button is exactly how many slots it will move. A greyed-out button means there's nothing to move.
+- The number on each button is exactly how many slots it will move. Point at a greyed-out button to see why it can't be used.
 - Hover a row to light up its items in your bags and bank. Everything else dims.
 - **Click a row** to keep its items lit while you look around. Click it again, or close the bank, to stop.
 
@@ -41,9 +41,18 @@ At the bottom, the **Everything else** row shows what's in your bags and bank bu
 - If the bank or your bags fill up, the bank closes, or combat starts, it stops and tells you why. Press the button again to finish: it only moves what's still out of place.
 - The top of the panel shows free bank and bag slots.
 
+## Easy to see
+
+- **Size:** 70% to 150%, with a slider or by dragging the panel's bottom-right corner.
+- **Colours:** choices for deuteranopia, protanopia, tritanopia and monochrome. By default it follows the game's own Colorblind Filter.
+- Nothing relies on colour alone: "With you" has a tick, and missing items have a warning sign.
+
+Settings are in **Options → AddOns → Bank Loadouts**, or click the gear on the panel.
+
 ## Commands
 
 - `/bl` or `/bankloadouts`: hide or show the panel while the bank is open
+- `/bl settings`: open the settings
 
 ## Good to know
 

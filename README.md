@@ -12,7 +12,8 @@ Equipment Manager sets and each item group you make (Scourgestones, potions, pro
 - **Put it all away** at the bottom banks every row at once.
 - Hover a row to light up its items in your bags and bank.
 
-`/bl` (or `/bankloadouts`) hides or shows the panel while the bank is open.
+`/bl` (or `/bankloadouts`) hides or shows the panel while the bank is open. `/bl settings` opens the
+settings: "Everything else", colours for colour blindness, and size.
 
 Works with the game's own bank window and with EllesmereUI Bags.
 

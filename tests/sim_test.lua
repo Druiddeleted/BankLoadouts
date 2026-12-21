@@ -101,7 +101,7 @@ C_EquipmentSet = {
 }
 
 local ns = {}
-for _, f in ipairs({ "Rule.lua", "Core.lua", "UI.lua", "Editor.lua" }) do assert(loadfile("src/" .. f))("BankLoadouts", ns) end
+for _, f in ipairs({ "Style.lua", "Rule.lua", "Core.lua", "UI.lua", "Editor.lua", "Options.lua" }) do assert(loadfile("src/" .. f))("BankLoadouts", ns) end
 BankLoadoutsDB = { chars = { ["Tester-Forever"] = { ticked = { ["set:Fury"] = true }, groups = { { name = "Argent Dawn", items = { 5 } }, { name = "Corrupted", items = { 8 } } } } } }
 
 local fails = 0
@@ -221,6 +221,23 @@ ns.Queue("group:Argent Dawn", "take"); run()
 for s = 1, #C[-1] do if not C[-1][s] then put(-1, s, 98) end end
 ns.Queue("group:Argent Dawn", "away"); run()
 check(where(5) == "bags,bags" and not ns.packing, "full bank: stops without moving anything")
+
+-- Deleting a group asks in our own popup, over the panel, and only Delete does it.
+local nGroups = #ns.Char().groups
+ns.OpenEditor(1)
+local del = link("Delete this group")
+del.OnClick()
+check(BankLoadoutsPopup and BankLoadoutsPopup.shown and #ns.Char().groups == nGroups, "Delete asks first")
+BankLoadoutsPopup.yes.OnClick()
+check(not BankLoadoutsPopup.shown and #ns.Char().groups == nGroups - 1, "Delete in the popup deletes it")
+
+-- Settings: size and colours are saved for the account.
+ns.Style.SetSize(133)
+check(BankLoadoutsDB.settings.size == 135 and ns.Style.Scale() == 1.35, "size goes in steps of 5%")
+ns.Style.SetSize(900)
+check(BankLoadoutsDB.settings.size == 150, "size stops at 150%")
+BankLoadoutsDB.settings.palette = "protanopia"; ns.Refresh()
+check(ns.Style.ColorOf("good")[3] == 1.00, "the colour choice is used")
 
 if fails > 0 then print(fails .. " failed"); os.exit(1) end
 print("all passed")

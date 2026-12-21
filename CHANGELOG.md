@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0
+
+Restart the game fully after updating. A `/reload` isn't enough this time.
+
+- New look: a wider panel with a title bar, close and settings buttons, and red buttons on every row.
+- New settings page (Options > AddOns > Bank Loadouts, or `/bl settings`), including whether to show "Everything else".
+- **Size** (70-150%): use the slider, or drag the panel's bottom-right corner.
+- **Colours** with choices for colour blindness. By default it follows the game's own Colorblind Filter.
+- "With you" now has a tick, and missing items a warning sign.
+- Greyed-out buttons now say why when you point at them.
+- Deleting a group asks in a box that always opens on top.
+
 ## 0.3.0
 
 - Click a row to keep its things lit in your bags and bank. Click it again, or close the bank, to stop.
